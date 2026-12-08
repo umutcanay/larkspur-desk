@@ -35,7 +35,7 @@ md("""
 **Three ways to follow.**
 - **Watch** the instructor's screen. Nothing to set up.
 - **Replay:** run every cell without a key (*Runtime → Run all*). The model's answers come from the instructor's recorded run, so your numbers match the screen. Changing a prompt needs a key.
-- **Live:** add your own OpenAI key in the Secrets panel (the key icon on the left) under the name `OPENAI_API_KEY`. Your numbers will differ a little from the instructor's, because a model's output varies between runs.
+- **Live:** add your own OpenAI key in the Secrets panel (the key icon on the left) under the name `OPENAI_API_KEY` (MIT users: a Parley key under `PARLEY_API_KEY`). Your numbers will differ a little from the instructor's, because a model's output varies between runs.
 
 Every step below says **what it does**, **what to expect**, and **why it is written this way**.
 """)
@@ -52,7 +52,7 @@ md("""
 
 code('''
 # Course files: the Larkspur data and code (a zip), and the instructor's recorded answers (replay_s1.jsonl).
-COURSE_URL = "https://raw.githubusercontent.com/YOUR-ACCOUNT/larkspur-desk/main/"   # set once by the instructor
+COURSE_URL = "https://raw.githubusercontent.com/umutcanay/larkspur-desk/main/"   # set once by the instructor
 
 import os, json, zipfile, urllib.request
 for name in ["larkspur_course.zip", "replay_s1.jsonl"]:
@@ -74,15 +74,23 @@ code('''
 import pandas as pd
 import larkspur_api as api
 
+# The key is read from the Secrets panel; it is never typed into a cell.
+# PARLEY_API_KEY = MIT's gateway; OPENAI_API_KEY = your own OpenAI key. No key: replay mode.
+API_KEY, PROVIDER = None, "openai"
 try:
     from google.colab import userdata
-    OPENAI_KEY = userdata.get("OPENAI_API_KEY")   # read from the Secrets panel; never typed into a cell
+    for secret, provider in [("PARLEY_API_KEY", "parley"), ("OPENAI_API_KEY", "openai")]:
+        try:
+            API_KEY, PROVIDER = userdata.get(secret), provider
+            break
+        except Exception:
+            pass
 except Exception:
-    OPENAI_KEY = None                              # no key: the notebook runs in replay mode
+    pass
 
 # Instructor's dry run: record=True writes every answer to replay_s1.jsonl.
 # In class, if the API fails: run api.setup(mode="replay") and continue.
-api.setup(api_key=OPENAI_KEY, replay_file="replay_s1.jsonl", record=False)
+api.setup(api_key=API_KEY, provider=PROVIDER, replay_file="replay_s1.jsonl", record=False)
 
 DATA = api.load_data("larkspur")
 print(f"Larkspur data: {len(DATA.orders)} orders, {len(DATA.customers)} customers, "
@@ -224,7 +232,7 @@ def triage(message):
     """One call, one fixed-format answer: the five triage fields for one customer message."""
     r = api.ask(api.format_message(message), instructions=TRIAGE_PROMPT,
                 schema=TRIAGE_SCHEMA, schema_name="triage", label="3 triage")
-    return r["data"]
+    return r["data"] or {"intent": None, "urgency": None, "order_number": None, "language": None, "needs_person": None}
 ''', desk=True)
 
 code('''

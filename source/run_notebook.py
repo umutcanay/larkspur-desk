@@ -30,8 +30,8 @@ for i, cell in enumerate(nb["cells"]):
         continue
     src = "".join(cell["source"])
     if mode == "record":
-        src = src.replace('api.setup(api_key=OPENAI_KEY, replay_file="replay_s1.jsonl", record=False)',
-                          'api.setup(api_key="sk-test", replay_file="replay_s1.jsonl", record=True)')
+        src = src.replace('api.setup(api_key=API_KEY, provider=PROVIDER, replay_file="replay_s1.jsonl", record=False)',
+                          'api.setup(api_key="sk-test", provider="parley", replay_file="replay_s1.jsonl", record=True)')
     tree = ast.parse(src)
     last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
     buf = io.StringIO()

@@ -151,7 +151,7 @@ def install(requests_module, fail_first=0):
         if state["left"] > 0:
             state["left"] -= 1
             return FakeResponse(429, {"error": {"message": "Rate limit reached"}}, {"retry-after": "0"})
-        return handle(url.replace("https://api.openai.com/v1", ""), json)
+        return handle(url.replace("https://api.openai.com/v1", "").replace("https://parley.api.mit.edu/v1", ""), json)
 
     requests_module.post = post
     return state
