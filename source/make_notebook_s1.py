@@ -144,7 +144,7 @@ md("""
 
 **What it does.** Counts the input tokens of the same customer message in English, Spanish and Portuguese. Counting does not run the model.
 
-**What to expect.** Often more tokens for Spanish and Portuguese than for English. Write down the ratio for this model.
+**What to expect.** Three counts and their ratio to English. On many models Spanish and Portuguese need more tokens; in the 8 December dry run the three were almost equal (98, 99 and 95 tokens). Through MIT's Parley gateway the count is the gateway's estimate.
 
 **Why it is written this way.** A token is a piece of a word, and the pieces were learned mostly from English text. So the language your customers write in changes the cost per message: a real budget line for a store in Uruguay.
 
