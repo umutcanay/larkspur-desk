@@ -1,4 +1,4 @@
-"""A stand-in for the OpenAI Responses API, for testing the notebook's plumbing offline.
+"""A stand-in for the OpenAI Responses API, Chat Completions and embeddings, for testing the notebooks offline.
 
 It is NOT a model: it fills fields with keyword rules, so its answers are only plausible. It checks the request
 shapes the real API checks (strict schemas, tool-call ids, reasoning items passed back), so the notebook's code
@@ -69,7 +69,124 @@ def _triage(text):
             "language": lang, "needs_person": person}
 
 
+# ---------------------------------------------------------------- Session 2: the desk tools, as keyword rules
+DESK_HANDOVER = re.compile(r"abogado|burned|choque|podcast|humo|journalist|legal|chispas", re.I)
+DESK_REFUND = re.compile(r"refund|reembolso|devolver|devuélvanme|cobraron dos veces|charged twice|cancel", re.I)
+NUMBER = re.compile(r"(?<![0-9])[0-9][0-9O]{4}(?![0-9])")
+
+
+def _desk_next(user_text, outputs, tool_names):
+    """outputs: list of (tool name, arguments, result dict). Returns ('calls', [(name, args)]) or ('text', str)."""
+    done = [name for name, _, _ in outputs]
+    found = [r for name, _, r in outputs if name == "lookup_order" and r.get("found")]
+    policy = [r for name, _, r in outputs if name == "search_policy"]
+    section = ((policy[0].get("sections") or [{}])[0].get("section")) if policy else None
+    rejected = any(name == "submit_reply" and r.get("status") == "not accepted" for name, _, r in outputs)
+    if not outputs:
+        nums = list(dict.fromkeys(NUMBER.findall(user_text)))[:2]
+        calls = [("lookup_order", {"order_number": n}) for n in nums]
+        calls.append(("search_policy", {"query": user_text.split("\n")[2][:60] if user_text.count("\n") > 2 else user_text[:60]}))
+        return "calls", calls
+    order = found[0]["order_number"] if found else None
+    base = {"order_number": order, "policy_section": section, "needs_person": False,
+            "reply": "Thank you for your message. Larkspur Home customer service"}
+    if rejected:
+        return "calls", [("submit_reply", dict(base, action="answer", refund_uyu=0))]
+    if DESK_HANDOVER.search(user_text):
+        if "hand_over" not in done:
+            return "calls", [("hand_over", {"reason": "keyword"})]
+        return "calls", [("submit_reply", dict(base, action="hand over", refund_uyu=0, needs_person=True))]
+    if DESK_REFUND.search(user_text) and found:
+        amount = found[0]["amount_uyu"]
+        if "propose_refund" not in done:
+            return "calls", [("propose_refund", {"order_number": order, "amount_uyu": amount, "reason": "request"})]
+        return "calls", [("submit_reply", dict(base, action="full refund", refund_uyu=amount))]
+    return "calls", [("submit_reply", dict(base, action="answer", refund_uyu=0))]
+
+
+def _desk_result_json(user_text):
+    """The one-call design: fill the result fields from the text and the orders in the prompt."""
+    m = re.search(r'"order_number": "(LK-\d{5})"', user_text)
+    person = bool(DESK_HANDOVER.search(user_text))
+    return {"order_number": m.group(1) if m else None, "action": "hand over" if person else "answer",
+            "refund_uyu": 0, "policy_section": 12 if person else 3, "needs_person": person,
+            "reply": "Thank you for your message. Larkspur Home customer service"}
+
+
+def _chat(body):
+    model = body["model"]
+    if model not in ("llama-4-maverick-17b",):
+        return _err(f"The model '{model}' does not exist", 404)
+    if "response_format" in body:                      # behave like a gateway that refuses schemas for this model
+        return _err("response_format json_schema is not supported for this model")
+    msgs = body["messages"]
+    calls_seen = set()
+    for m in msgs:
+        for tc in m.get("tool_calls") or []:
+            calls_seen.add(tc["id"])
+        if m["role"] == "tool" and m["tool_call_id"] not in calls_seen:
+            return _err("tool message without a matching tool call")
+        if m["role"] == "assistant" and m.get("content") == "":
+            return _err("text content blocks must be non-empty")
+    seed = int(hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:8], 16)
+    user = next((m["content"] for m in msgs if m["role"] == "user"), "")
+    system = next((m["content"] for m in msgs if m["role"] == "system"), "")
+    tools = {t["function"]["name"] for t in body.get("tools", [])}
+    message = {"role": "assistant", "content": None}
+    if "submit_reply" in tools:
+        outputs, pending = [], {}
+        for m in msgs:
+            for tc in m.get("tool_calls") or []:
+                pending[tc["id"]] = (tc["function"]["name"], json.loads(tc["function"]["arguments"]))
+            if m["role"] == "tool":
+                name, args = pending[m["tool_call_id"]]
+                outputs.append((name, args, json.loads(m["content"])))
+        kind, value = _desk_next(user, outputs, tools)
+        if seed % 7 == 0 and kind == "calls" and value[0][0] == "submit_reply":   # sometimes: a tool call as text
+            message["content"] = json.dumps({"name": value[0][0], "parameters": value[0][1]})
+        else:
+            message["tool_calls"] = [{"id": f"tooluse_{seed:08x}{i}", "type": "function",
+                                      "function": {"name": n, "arguments": json.dumps(a, ensure_ascii=False)}}
+                                     for i, (n, a) in enumerate(value)]
+    elif "lookup_order" in tools and not any(m["role"] == "tool" for m in msgs):
+        num = re.search(r"LK-\d{5}", user)
+        email = re.search(r"[\w.]+@[\w.]+", user)
+        message["tool_calls"] = [{"id": f"tooluse_{seed:08x}", "type": "function", "function": {
+            "name": "lookup_order", "arguments": json.dumps({"order_number": num.group(0) if num else "",
+                                                             "email": email.group(0) if email else ""})}}]
+    elif "JSON schema" in system:                    # the schema asked for in the prompt: answer in a code fence
+        data = _desk_result_json(user) if "action" in system else _triage(user)
+        message["content"] = "```json\n" + json.dumps(data) + "\n```"
+    else:
+        message["content"] = "Thank you for your order. Larkspur Home customer service"
+    pt = _tokens(msgs) + _tokens(body.get("tools", []))
+    ct = _tokens(message)
+    return FakeResponse(200, {"id": f"chatcmpl-{seed:08x}", "object": "chat.completion", "model": model,
+                              "choices": [{"index": 0, "message": message,
+                                           "finish_reason": "tool_calls" if message.get("tool_calls") else "stop"}],
+                              "usage": {"prompt_tokens": pt, "completion_tokens": ct, "total_tokens": pt + ct}},
+                        {"x-parley-v1-cost": f"{(pt * 0.24 + ct * 0.97) / 1e6:.8f}"})
+
+
+def _embeddings(body):
+    if body["model"] not in ("openai/text-embedding-3-small",):     # like a gateway that wants the prefix
+        return _err(f"Unknown model {body['model']}", 404)
+    data = []
+    for i, text in enumerate(body["input"]):
+        v = [0.0] * 64
+        for w in re.findall(r"\w{3,}", text.lower()):
+            v[int(hashlib.md5(w[:5].encode()).hexdigest(), 16) % 64] += 1.0
+        data.append({"object": "embedding", "index": i, "embedding": v})
+    n = sum(_tokens(t) for t in body["input"])
+    return FakeResponse(200, {"object": "list", "data": data, "model": body["model"],
+                              "usage": {"prompt_tokens": n, "total_tokens": n}})
+
+
 def handle(path, body):
+    if path == "/chat/completions":
+        return _chat(body)
+    if path == "/embeddings":
+        return _embeddings(body)
     if path == "/responses/input_tokens":
         return FakeResponse(200, {"object": "response.input_tokens", "input_tokens": _tokens(body["input"])})
     if path != "/responses":
@@ -110,8 +227,18 @@ def handle(path, body):
         e = _check_strict(fmt["schema"], fmt["name"])
         if e:
             return _err("Invalid schema for response_format: " + e)
+        data = _desk_result_json(text) if "action" in fmt["schema"]["properties"] else _triage(text)
         out.append({"id": f"msg_{seed:08x}", "type": "message", "status": "completed", "role": "assistant",
-                    "content": [{"type": "output_text", "text": json.dumps(_triage(text)), "annotations": []}]})
+                    "content": [{"type": "output_text", "text": json.dumps(data), "annotations": []}]})
+    elif any(t["name"] == "submit_reply" for t in body.get("tools", [])):
+        calls = {it["call_id"]: it for it in items if it.get("type") == "function_call"}
+        outputs = [(calls[it["call_id"]]["name"], json.loads(calls[it["call_id"]]["arguments"]), json.loads(it["output"]))
+                   for it in items if it.get("type") == "function_call_output"]
+        kind, value = _desk_next(text, outputs, {t["name"] for t in body["tools"]})
+        for i, (name, args) in enumerate(value):
+            out.append({"id": f"fc_{seed:08x}{i}", "type": "function_call", "status": "completed",
+                        "call_id": f"call_{seed:08x}{i}", "name": name, "_reasoning": rid,
+                        "arguments": json.dumps(args, ensure_ascii=False)})
     elif body.get("tools") and not any(it.get("type") == "function_call_output" for it in items):
         nums = list(dict.fromkeys(re.findall(r"LK-\d{5}", text)))
         email = re.search(r"<([^>]+)>", text)

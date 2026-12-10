@@ -1,10 +1,11 @@
 """Run a notebook's code cells in order, in a plain Python process, the way Colab would.
 
 usage: python run_notebook.py NOTEBOOK WORKDIR MODE   (MODE: record = live against the fake API and record;
-                                                        replay = no key, answers from the replay file)
+                                                        replay = no key, answers from the replay file;
+                                                        openai = live on the fake OpenAI, Llama from the file)
 Prints each cell's output under a marker, so two runs can be compared line by line.
 """
-import ast, builtins, contextlib, io, json, os, sys, traceback
+import ast, builtins, contextlib, io, json, os, re, sys, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 nb_path, workdir, mode = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -29,9 +30,11 @@ for i, cell in enumerate(nb["cells"]):
     if cell["cell_type"] != "code":
         continue
     src = "".join(cell["source"])
-    if mode == "record":
-        src = src.replace('api.setup(api_key=API_KEY, provider=PROVIDER, replay_file="replay_s1.jsonl", record=False)',
-                          'api.setup(api_key="sk-test", provider="parley", replay_file="replay_s1.jsonl", record=True)')
+    setup = r'api\.setup\(api_key=API_KEY, provider=PROVIDER, replay_file="(replay_s\d\.jsonl)", record=False\)'
+    if mode == "record":       # the instructor's dry run on Parley
+        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="parley", replay_file="\1", record=True)', src)
+    if mode == "openai":       # a learner with an OpenAI key: OpenAI calls live, Llama calls from the recording
+        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="openai", replay_file="\1", record=False)', src)
     tree = ast.parse(src)
     last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
     buf = io.StringIO()
@@ -49,4 +52,4 @@ for i, cell in enumerate(nb["cells"]):
         sys.exit(1)
     print(f"=== cell {i} ===")
     print(buf.getvalue().rstrip())
-print("=== ALL CELLS RAN === network calls:", state["calls"] if mode == "record" else 0)
+print("=== ALL CELLS RAN === network calls:", state["calls"] if mode != "replay" else 0)
