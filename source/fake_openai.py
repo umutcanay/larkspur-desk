@@ -115,9 +115,9 @@ def _desk_result_json(user_text):
 
 def _chat(body):
     model = body["model"]
-    if model not in ("llama-4-maverick-17b",):
+    if model not in ("llama-4-maverick-17b", "deepseek-v4.1-flash", "qwen3:8b"):
         return _err(f"The model '{model}' does not exist", 404)
-    if "response_format" in body:                      # behave like a gateway that refuses schemas for this model
+    if "response_format" in body and model.startswith("llama"):   # a gateway that refuses schemas for this model
         return _err("response_format json_schema is not supported for this model")
     msgs = body["messages"]
     calls_seen = set()
@@ -154,9 +154,14 @@ def _chat(body):
         message["tool_calls"] = [{"id": f"tooluse_{seed:08x}", "type": "function", "function": {
             "name": "lookup_order", "arguments": json.dumps({"order_number": num.group(0) if num else "",
                                                              "email": email.group(0) if email else ""})}}]
+    elif "response_format" in body:                  # schema accepted by the gateway: plain JSON, with thinking first
+        data = _desk_result_json(user) if "action" in json.dumps(body["response_format"]) else _triage(user)
+        message["content"] = "<think>Reading the message.</think>" + json.dumps(data)
     elif "JSON schema" in system:                    # the schema asked for in the prompt: answer in a code fence
         data = _desk_result_json(user) if "action" in system else _triage(user)
         message["content"] = "```json\n" + json.dumps(data) + "\n```"
+    elif "code word" in user:                        # the long-prompt check: find the word in the first line
+        message["content"] = user.split("The code word is ")[1].split(".")[0] if "The code word is " in user else "?"
     else:
         message["content"] = "Thank you for your order. Larkspur Home customer service"
     pt = _tokens(msgs) + _tokens(body.get("tools", []))
@@ -169,7 +174,7 @@ def _chat(body):
 
 
 def _embeddings(body):
-    if body["model"] not in ("openai/text-embedding-3-small",):     # like a gateway that wants the prefix
+    if body["model"] not in ("text-embedding-3-small", "openai/text-embedding-3-small"):
         return _err(f"Unknown model {body['model']}", 404)
     data = []
     for i, text in enumerate(body["input"]):
@@ -270,15 +275,23 @@ def handle(path, body):
 
 def install(requests_module, fail_first=0):
     """Replace requests.post with the fake. fail_first=n makes the first n calls return HTTP 429."""
-    state = {"left": fail_first, "calls": 0}
+    state = {"left": fail_first, "calls": 0, "by_host": {}}
 
     def post(url, headers=None, json=None, timeout=None):
         state["calls"] += 1
+        host = url.split("/")[2]
+        state["by_host"][host] = state["by_host"].get(host, 0) + 1
         assert headers["Authorization"].startswith("Bearer ")
+        if host == "localhost:11434":
+            assert json["model"] == "qwen3:8b", "only the second model goes to the laptop"
+            assert json.get("reasoning_effort") == "none", "thinking is off for the laptop model"
+        else:
+            assert json.get("model") != "qwen3:8b", "the laptop model must not go to the internet"
         if state["left"] > 0:
             state["left"] -= 1
             return FakeResponse(429, {"error": {"message": "Rate limit reached"}}, {"retry-after": "0"})
-        return handle(url.replace("https://api.openai.com/v1", "").replace("https://parley.api.mit.edu/v1", ""), json)
+        return handle(url.replace("https://api.openai.com/v1", "").replace("https://parley.api.mit.edu/v1", "")
+                      .replace("https://ollama.com/v1", "").replace("http://localhost:11434/v1", ""), json)
 
     requests_module.post = post
     return state

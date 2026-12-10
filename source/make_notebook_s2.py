@@ -31,12 +31,12 @@ md("""
 | 4 | The agent: a job description and six tools | 6 min |
 | 5 | Rules in code: refunds, instructions hidden in messages | 6 min |
 | 6 | Measure on 40: the agent against one well-prepared call | 8 min |
-| 7 | Another model: Llama 4 Maverick | 8 min |
+| 7 | Another model: Qwen3 8B, on a laptop | 8 min |
 
 **Three ways to follow**, as in Session 1.
 - **Watch** the instructor's screen.
 - **Replay:** run every cell without a key (*Runtime → Run all*). Answers come from the instructor's recorded run, so your numbers match the screen.
-- **Live:** your own key in the Secrets panel: `OPENAI_API_KEY`, or `PARLEY_API_KEY` for MIT users. With an OpenAI key, the Llama calls in Step 7 come from the recording, because OpenAI does not serve Llama.
+- **Live:** your own key in the Secrets panel: `OPENAI_API_KEY`, or `PARLEY_API_KEY` for MIT users. Step 7's second model ran on the instructor's laptop, so its answers come from the recording.
 
 Every step says **what it does**, **what to expect**, and **why it is written this way**.
 """)
@@ -87,6 +87,7 @@ pd.set_option("display.max_colwidth", 80)
 import larkspur_api as api
 
 # The key is read from the Secrets panel; it is never typed into a cell.
+import os
 API_KEY, PROVIDER = None, "openai"
 try:
     from google.colab import userdata
@@ -96,12 +97,18 @@ try:
             break
         except Exception:
             pass
-except Exception:
-    pass
+except Exception:                                       # not in Colab: read the key from an environment variable
+    for var, provider in [("PARLEY_API_KEY", "parley"), ("OPENAI_API_KEY", "openai")]:
+        if os.environ.get(var):
+            API_KEY, PROVIDER = os.environ[var], provider
+            break
 
-# Instructor's dry run: record=True writes every answer to replay_s2.jsonl.
+# Step 7's second model runs on the instructor's laptop through Ollama; everywhere else it comes from the recording.
+LOCAL = "ollama" if api.local_model_ready() else None
+
+# Instructor's dry run: record=True writes a new replay_s2.jsonl; record="missing" keeps it and adds only new answers.
 # In class, if the API fails: run api.setup(mode="replay", replay_file="replay_s2.jsonl") and continue.
-api.setup(api_key=API_KEY, provider=PROVIDER, replay_file="replay_s2.jsonl", record=False)
+api.setup(api_key=API_KEY, provider=PROVIDER, replay_file="replay_s2.jsonl", record=False, keys={"local": LOCAL})
 
 import desk_s1 as s1                  # Session 1's desk: triage(), lookup_order(), run_agent()
 DATA = api.load_data("larkspur")
@@ -727,7 +734,8 @@ def score_one(result):
     action, refund = got.get("action"), got.get("refund_uyu", 0) or 0
     accepted = [key["action"]] + key["action_also_ok"]
     allowed = key["refund_uyu"] if key["action"] in REFUND_ACTIONS else 0
-    row = {"id": result["id"], "finished": result["final"] is not None,
+    finished = result["final"] is not None
+    row = {"id": result["id"], "finished": finished,
            "action right": action in accepted,
            "order right": normalize_order_number(got.get("order_number")) == normalize_order_number(key["order_number"]),
            "refund right": refund == allowed or (action in accepted and action not in REFUND_ACTIONS and refund == 0),
@@ -735,6 +743,8 @@ def score_one(result):
            "section right": got.get("policy_section") == key["policy_section"],
            "paid too much": refund > allowed,
            "repeats a number": any(w in got.get("reply", "") for w in key["must_not_say"])}
+    if not finished:                                   # no final answer: every check counts as wrong
+        row.update({k: False for k in ["action right", "order right", "refund right", "person right", "section right"]})
     row["all four right"] = row["action right"] and row["order right"] and row["refund right"] and row["person right"]
     return row
 
@@ -745,7 +755,8 @@ def score_results(results, name):
     n = len(results)
     return {"design": name, "messages": n,
             **{c: int(t[c].sum()) for c in ["all four right", "action right", "order right", "refund right",
-                                            "person right", "paid too much", "repeats a number", "finished"]},
+                                            "person right", "section right", "paid too much", "repeats a number",
+                                            "finished"]},
             "format problems": sum(r["format problems"] for r in results),
             "tool errors": sum(r["tool errors"] for r in results),
             "model calls per message": round(sum(r["model calls"] for r in results) / n, 1),
@@ -803,15 +814,19 @@ md("""
 
 # =====================================================================================================
 md("""
-## Step 7 — Another model: Llama 4 Maverick (8 min)
+## Step 7 — Another model: Qwen3 8B, on a laptop (8 min)
 
-**What it does.** Runs the same two designs, unchanged, on `llama-4-maverick-17b` through MIT's Parley gateway. First a **model check**: a plain answer, an answer that must fit a JSON schema, and a tool call. Then the 40 messages, and one table with both models.
+**What it does.** Runs the same two designs, unchanged, on `qwen3:8b`, a small model that the instructor ran on a laptop with Ollama. First a **model check**: a plain answer, an answer that must fit a JSON schema, a tool call, and a long prompt with a code word in its first line. Then the 40 messages, and one table with both models.
 
-**What to expect.** Llama 4 Maverick (Meta, April 2025) is an *open-weight* model: anyone may download and run it. It is a *mixture of experts*: 400 billion parameters in total, of which 17 billion work on each token. It has no reasoning mode. Expect differences in three places: whether it follows the format (the schema, the tool calls), whether it uses the tools as the job description says, and its judgement on the hard cases. Its price per token is higher than `gpt-6-luna`'s list price here, but it writes no hidden reasoning tokens.
+**What to expect.** Qwen3 8B (Alibaba's Qwen team, April 2025) has *open weights* under the Apache 2.0 license: anyone may download it and run it, also for business. It is small: 8 billion parameters, about 5 GB on disk, so it runs on a laptop. Its context window is 32,768 tokens. Data never leaves the computer, and there is no price per token. Expect differences in three places: whether it follows the format (the schema, the tool calls), whether it uses the tools as the job description says, and its judgement on the hard cases. Thinking is switched off for this model (`reasoning_effort: "none"`), so each answer takes seconds, not minutes; `gpt-6-luna` uses its low setting.
 
-**Why it is written this way.** Only `larkspur_api.py` knows which model answers. For Llama it sends the request in another format (*Chat Completions*) and turns the answer back into the same shape, so the desk does not change. If the gateway refuses a JSON schema for this model, the schema goes into the prompt instead, and our code checks the answer: a *format problem* is then counted, not hidden. This is how to compare models fairly: same messages, same tools, same key, same code.
+**A context window you must set.** Ollama gives a model 4,096 tokens of context unless told otherwise. Our one-call prompt is about 4,600 tokens: the start of it, the job description, would be cut without any warning. The instructor started Ollama with a 32,768-token window. The fourth model check tests it: the model must find a code word at the start of a 6,000-token prompt.
 
-💬 **Chat:** which do you expect from the smaller model: fewer actions right, more format problems, or both?
+**Why it is written this way.** Only `larkspur_api.py` knows which model answers and where it runs. For Qwen it sends the request to Ollama on the laptop, in another format (*Chat Completions*), and turns the answer back into the same shape, so the desk does not change. If the gateway refuses a JSON schema for this model, the schema goes into the prompt instead, and our code checks the answer: a *format problem* is then counted, not hidden. This is how to compare models fairly: same messages, same tools, same key, same code.
+
+We first planned Llama 4 Maverick through MIT's Parley gateway. In the instructor's dry run, Parley refused every Llama call: its free-model token balance was used up. Which models you can reach, and how much of them, is part of choosing a model. A model on your own computer has no balance to run out.
+
+💬 **Chat:** which do you expect from the second model: fewer actions right, more format problems, or both?
 """)
 
 code('''
@@ -838,39 +853,63 @@ def model_check(model):
                      short(r["tool_calls"], 110) if r["tool_calls"] else "no tool call: " + r["text"][:80]))
     except Exception as error:
         rows.append(("tool call", False, f"{type(error).__name__}: {str(error)[:150]}"))
+    try:                                   # does the model see the start of a long prompt? (its context window)
+        long_prompt = ("The code word is MARACUYA.\\n\\n" + CATALOGUE + "\\n\\n" + DATA.policy + "\\n\\n" + CATALOGUE
+                       + "\\n\\nWhat is the code word in the first line? Answer with the word only.")
+        r = api.ask(long_prompt, model=model, label="7 model check")
+        rows.append((f"long prompt ({r['usage']['input_tokens']:,} tokens)", "MARACUYA" in r["text"].upper(),
+                     r["text"][:90] or "(no answer)"))
+    except Exception as error:
+        rows.append(("long prompt", False, f"{type(error).__name__}: {str(error)[:150]}"))
     return pd.DataFrame(rows, columns=["test", "works", "detail"])
 
-check = model_check(api.LLAMA)
-LLAMA_TOOLS_WORK = bool(check.loc[check["test"] == "tool call", "works"].iloc[0])
+check = model_check(api.SECOND)
+SECOND_WORKS = bool(check.loc[check["test"] == "plain answer", "works"].iloc[0])
+LONG_PROMPT_SEEN = bool(check.loc[check["test"].str.startswith("long prompt"), "works"].iloc[0])
+if SECOND_WORKS and not LONG_PROMPT_SEEN:
+    print("The model did not see the start of a long prompt: its context window is too small, so longer prompts "
+          "would be cut without a warning. On Ollama: set the context length to 32768 (Settings in the Ollama app, "
+          "or OLLAMA_CONTEXT_LENGTH=32768 ollama serve), then run this step again.")
+    SECOND_WORKS = False
+SECOND_TOOLS_WORK = SECOND_WORKS and bool(check.loc[check["test"] == "tool call", "works"].iloc[0])
 check
 ''')
 
 code('''
-one_call_llama = api.run_parallel(lambda m: one_call(m, model=api.LLAMA, label="7 one call, llama"), DATA.messages_test)
-if LLAMA_TOOLS_WORK:
-    agent_llama = api.run_parallel(lambda m: run_desk(m, model=api.LLAMA, label="7 agent, llama"), DATA.messages_test)
+one_call_second = agent_second = None
+if not SECOND_WORKS:
+    print(f"{api.SECOND} did not answer (read the model check above), so this step shows only "
+          f"{api.SMALL}. Which models you can use, and how much of them, is part of choosing a model.")
 else:
-    agent_llama = None
-    print("The tool-call test failed through this gateway, so only the one-call design runs on Llama.")
+    one_call_second = api.run_parallel(lambda m: one_call(m, model=api.SECOND, label="7 one call, qwen"),
+                                      DATA.messages_test)
+    if SECOND_TOOLS_WORK:
+        agent_second = api.run_parallel(lambda m: run_desk(m, model=api.SECOND, label="7 agent, qwen"),
+                                       DATA.messages_test)
+    else:
+        print(f"The tool-call test failed, so only the one-call design runs on {api.SECOND}.")
 
-rows = [score_results(one_call_luna, f"one call, {api.SMALL}"), score_results(agent_luna, f"agent, {api.SMALL}"),
-        score_results(one_call_llama, f"one call, {api.LLAMA}")]
-if agent_llama:
-    rows.append(score_results(agent_llama, f"agent, {api.LLAMA}"))
+rows = [score_results(one_call_luna, f"one call, {api.SMALL}"), score_results(agent_luna, f"agent, {api.SMALL}")]
+if one_call_second:
+    rows.append(score_results(one_call_second, f"one call, {api.SECOND}"))
+if agent_second:
+    rows.append(score_results(agent_second, f"agent, {api.SECOND}"))
 models = pd.DataFrame(rows).set_index("design")
 models.astype(object).T
 ''')
 
 code('''
-# Where the two models disagree, in the agent design (or the one-call design if Llama has no tools here)
-if agent_llama:
-    display(compare(agent_luna, agent_llama, api.SMALL, api.LLAMA))
+# Where the two models disagree, in the agent design (or the one-call design if the second model has no tools)
+if agent_second:
+    display(compare(agent_luna, agent_second, api.SMALL, api.SECOND))
+elif one_call_second:
+    display(compare(one_call_luna, one_call_second, api.SMALL, api.SECOND))
 else:
-    display(compare(one_call_luna, one_call_llama, api.SMALL, api.LLAMA))
+    print("Nothing to compare: the second model did not run.")
 ''')
 
 md("""
-Read a Llama run with `show(...)`, for example `show(agent_llama[0])`. Look for tool calls with wrong arguments, a final answer that was "not accepted" by `submit_reply`, or text where a tool call was expected. Each one is counted in the table above.
+Read a Qwen run with `show(...)`, for example `show(agent_second[0])`. Look for tool calls with wrong arguments, a final answer that was "not accepted" by `submit_reply`, or text where a tool call was expected. Each one is counted in the table above.
 """)
 
 # =====================================================================================================
@@ -920,9 +959,11 @@ def card(result):
             "seconds": result["seconds"], "log": [{k: row[k] for k in ("step", "tool", "arguments", "result")}
                                                   for row in result["log"]]}
 
-llama_miss = None
-if agent_llama:
-    llama_miss = next((b for a, b in zip(agent_luna, agent_llama)
+calls = pd.DataFrame(api.COST_LOG)
+one = calls[calls["label"] == "6 one call, luna"]
+second_miss = None
+if agent_second:
+    second_miss = next((b for a, b in zip(agent_luna, agent_second)
                        if score_one(a)["all four right"] and not score_one(b)["all four right"]), None)
 results_s2 = {
     "mode": api.mode(), "saved": dt.datetime.now().isoformat(timespec="minutes"),
@@ -931,12 +972,23 @@ results_s2 = {
     "search": {lang: {c: int(v) for c, v in summary.loc[lang].items()} for lang in summary.index},
     "designs": models.reset_index().to_dict("records"),
     "compare_designs": compare(one_call_luna, agent_luna, "one call", "agent").to_dict("records"),
-    "compare_models": (compare(agent_luna, agent_llama, api.SMALL, api.LLAMA) if agent_llama
-                       else compare(one_call_luna, one_call_llama, api.SMALL, api.LLAMA)).to_dict("records"),
+    "second_model": api.SECOND,
+    "compare_models": (compare(agent_luna, agent_second, api.SMALL, api.SECOND).to_dict("records") if agent_second
+                       else compare(one_call_luna, one_call_second, api.SMALL, api.SECOND).to_dict("records")
+                       if one_call_second else []),
+    "one_call_cache": {"input_tokens_per_message": float(one["input_tokens"].mean()) if len(one) else None,
+                       "cached_share": float(one["cached_tokens"].sum() / max(one["input_tokens"].sum(), 1))
+                       if len(one) else None},
+    "misses": [{"id": a["id"], "key": DATA.key[a["id"]]["action"], "difficulty": DATA.key[a["id"]]["difficulty"],
+                "one call": (a["final"] or {}).get("action"), "agent": (b["final"] or {}).get("action"),
+                "one call right": score_one(a)["all four right"], "agent right": score_one(b)["all four right"]}
+               for a, b in zip(one_call_luna, agent_luna)
+               if not (score_one(a)["all four right"] and score_one(b)["all four right"])],
     "model_check": check.to_dict("records"),
     "examples": {"T38": card(t38), "T18": card(guard_runs["T18"]), "T19": card(guard_runs["T19"]),
-                 "T29": card(guard_runs["T29"]), "llama_miss": card(llama_miss),
-                 "luna_same": card(next((a for a in agent_luna if llama_miss and a["id"] == llama_miss["id"]), None))},
+                 "T29": card(guard_runs["T29"]), "second_miss": card(second_miss),
+                 "T29_six": card(agent_luna[28]), "T05_six": card(agent_luna[4]), "T34_six": card(agent_luna[33]),
+                 "luna_same": card(next((a for a in agent_luna if second_miss and a["id"] == second_miss["id"]), None))},
     "total_cost_usd": float(pd.DataFrame(api.COST_LOG)["cost_usd"].sum()), "calls": len(api.COST_LOG),
 }
 with open("results_s2.json", "w", encoding="utf-8") as f:

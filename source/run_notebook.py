@@ -2,7 +2,8 @@
 
 usage: python run_notebook.py NOTEBOOK WORKDIR MODE   (MODE: record = live against the fake API and record;
                                                         replay = no key, answers from the replay file;
-                                                        openai = live on the fake OpenAI, Llama from the file)
+                                                        openai = live on the fake OpenAI, the second model from the file;
+                                                        missing = record only what the replay file lacks)
 Prints each cell's output under a marker, so two runs can be compared line by line.
 """
 import ast, builtins, contextlib, io, json, os, re, sys, traceback
@@ -30,10 +31,13 @@ for i, cell in enumerate(nb["cells"]):
     if cell["cell_type"] != "code":
         continue
     src = "".join(cell["source"])
-    setup = r'api\.setup\(api_key=API_KEY, provider=PROVIDER, replay_file="(replay_s\d\.jsonl)", record=False\)'
-    if mode == "record":       # the instructor's dry run on Parley
-        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="parley", replay_file="\1", record=True)', src)
-    if mode == "openai":       # a learner with an OpenAI key: OpenAI calls live, Llama calls from the recording
+    setup = r'api\.setup\(api_key=API_KEY, provider=PROVIDER, replay_file="(replay_s\d\.jsonl)", record=False(, keys=\{"local": LOCAL\})?\)'
+    keys = 'keys={"local": "ollama"}'
+    if mode == "record":       # the instructor's dry run on Parley, with an Ollama key
+        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="parley", replay_file="\1", record=True, ' + keys + ')', src)
+    if mode == "missing":      # the instructor adds only what the recording lacks
+        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="parley", replay_file="\1", record="missing", ' + keys + ')', src)
+    if mode == "openai":       # a learner with an OpenAI key and no Ollama key: the second model from the recording
         src = re.sub(setup, r'api.setup(api_key="sk-test", provider="openai", replay_file="\1", record=False)', src)
     tree = ast.parse(src)
     last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
@@ -52,4 +56,4 @@ for i, cell in enumerate(nb["cells"]):
         sys.exit(1)
     print(f"=== cell {i} ===")
     print(buf.getvalue().rstrip())
-print("=== ALL CELLS RAN === network calls:", state["calls"] if mode != "replay" else 0)
+print("=== ALL CELLS RAN === network calls:", state["calls"] if mode != "replay" else 0, state["by_host"] if mode != "replay" else "")
