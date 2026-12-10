@@ -56,4 +56,6 @@ for i, cell in enumerate(nb["cells"]):
         sys.exit(1)
     print(f"=== cell {i} ===")
     print(buf.getvalue().rstrip())
+if os.environ.get("DUMP_EXPR"):              # for the instructor's tools: save one value from the run as JSON
+    json.dump(eval(os.environ["DUMP_EXPR"], ns), open(os.environ["DUMP_FILE"], "w"), ensure_ascii=False, indent=1)
 print("=== ALL CELLS RAN === network calls:", state["calls"] if mode != "replay" else 0, state["by_host"] if mode != "replay" else "")

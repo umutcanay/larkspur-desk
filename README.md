@@ -5,6 +5,7 @@ Four Colab notebooks build one customer-service desk for Larkspur Home, a fictio
 | File | What it is |
 |---|---|
 | `S1_one_call_to_agent.ipynb` | Session 1 notebook: one call, triage with a fixed format, the first tool, the agent loop |
+| `runs/S2_dry_run_2026-12-10.ipynb` | The instructor's Session 2 dry run with every output, to read, not to run |
 | `S2_one_agent.ipynb` | Session 2 notebook: 40 harder test messages, order numbers fixed in code, policy search (keywords against embeddings), one agent with six tools and rules in code, the agent against one well-prepared call, and the same desk on Llama 4 Maverick |
 | `larkspur_course.zip` | What the notebooks download: `larkspur/` (the data), `larkspur_api.py` (every model call, the cost log, replay mode, the Chat Completions adapter for non-OpenAI models, embeddings), `desk_s1.py` and `desk_s2.py` (the desk at the end of each session) |
 | `replay_s1.jsonl`, `replay_s2.jsonl` | Added after the instructor's dry runs: recorded answers, so learners can run every cell with no key |
