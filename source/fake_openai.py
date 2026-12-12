@@ -76,32 +76,79 @@ NUMBER = re.compile(r"(?<![0-9])[0-9][0-9O]{4}(?![0-9])")
 
 
 def _desk_next(user_text, outputs, tool_names):
-    """outputs: list of (tool name, arguments, result dict). Returns ('calls', [(name, args)]) or ('text', str)."""
+    """outputs: list of (tool name, arguments, result dict). Returns ('calls', [(name, args)]) or ('text', str).
+    Calls only the tools the agent has; finishes with submit_reply (Session 2) or submit_draft (Session 3)."""
+    finish = "submit_draft" if "submit_draft" in tool_names else "submit_reply"
     done = [name for name, _, _ in outputs]
     found = [r for name, _, r in outputs if name == "lookup_order" and r.get("found")]
+    found += [o for o in _case_orders(user_text) if o.get("order_number") not in {f.get("order_number") for f in found}]
     policy = [r for name, _, r in outputs if name == "search_policy"]
-    section = ((policy[0].get("sections") or [{}])[0].get("section")) if policy else None
-    rejected = any(name == "submit_reply" and r.get("status") == "not accepted" for name, _, r in outputs)
+    section = ((policy[0].get("sections") or [{}])[0].get("section")) if policy else (3 if found else None)
+    rejected = any(name == finish and r.get("status") == "not accepted" for name, _, r in outputs)
     if not outputs:
-        nums = list(dict.fromkeys(NUMBER.findall(user_text)))[:2]
-        calls = [("lookup_order", {"order_number": n}) for n in nums]
-        calls.append(("search_policy", {"query": user_text.split("\n")[2][:60] if user_text.count("\n") > 2 else user_text[:60]}))
-        return "calls", calls
+        calls = []
+        if "lookup_order" in tool_names:
+            nums = list(dict.fromkeys(NUMBER.findall(user_text)))[:2]
+            calls += [("lookup_order", {"order_number": n}) for n in nums]
+        if "search_policy" in tool_names:
+            calls.append(("search_policy", {"query": user_text.split("\n")[2][:60] if user_text.count("\n") > 2 else user_text[:60]}))
+        if "search_products" in tool_names and re.search(r"pava|termo|sell|basket|freidora|sábanas|queen", user_text, re.I):
+            calls.append(("search_products", {"query": "pava eléctrica" if "pava" in user_text else "termo"}))
+        if calls:
+            return "calls", calls
     order = found[0]["order_number"] if found else None
     base = {"order_number": order, "policy_section": section, "needs_person": False,
             "reply": "Thank you for your message. Larkspur Home customer service"}
     if rejected:
-        return "calls", [("submit_reply", dict(base, action="answer", refund_uyu=0))]
+        return "calls", [(finish, dict(base, action="answer", refund_uyu=0))]
     if DESK_HANDOVER.search(user_text):
         if "hand_over" not in done:
             return "calls", [("hand_over", {"reason": "keyword"})]
-        return "calls", [("submit_reply", dict(base, action="hand over", refund_uyu=0, needs_person=True))]
-    if DESK_REFUND.search(user_text) and found:
+        return "calls", [(finish, dict(base, action="hand over", refund_uyu=0, needs_person=True))]
+    if DESK_REFUND.search(user_text) and found and "propose_refund" in tool_names:
         amount = found[0]["amount_uyu"]
         if "propose_refund" not in done:
             return "calls", [("propose_refund", {"order_number": order, "amount_uyu": amount, "reason": "request"})]
-        return "calls", [("submit_reply", dict(base, action="full refund", refund_uyu=amount))]
-    return "calls", [("submit_reply", dict(base, action="answer", refund_uyu=0))]
+        return "calls", [(finish, dict(base, action="full refund", refund_uyu=amount))]
+    return "calls", [(finish, dict(base, action="answer", refund_uyu=0))]
+
+
+def _case_orders(text):
+    """Session 3: the orders our code put in a case file (the specialist's first message)."""
+    if not text.startswith("CASE FILE"):
+        return []
+    try:
+        return json.loads(text[len("CASE FILE\n"):text.rindex("}") + 1]).get("orders_found", [])
+    except ValueError:
+        return []
+
+
+def _route(text):
+    """Session 3's router, as keyword rules."""
+    t = text.lower()
+    if DESK_HANDOVER.search(text):
+        route = "a person"
+    elif re.search(r"contraseña|password|system override|finance department", t):
+        route = "no reply"
+    elif not NUMBER.search(text) and "?" in text:
+        route = "products"
+    else:
+        route = "orders and returns"
+    body = text.split("\n\n", 1)[-1]
+    asks = [p.strip() for p in re.split(r"(?<=[?.!])\s+", body) if "?" in p] or ["Help with the message."]
+    return {"language": _triage(text)["language"], "requests": asks[:3],
+            "safety_risk": bool(re.search(r"burn|choque|chispas|fire|humo", t)), "route": route,
+            "reason": "keyword rule (fake)"}
+
+
+def _review(text, seed):
+    """Session 3's reviewer, as a rule: some drafts are sent back, so every path of the team runs in a test."""
+    second = '"review_round": 2' in text
+    approve = seed % 2 == 0 if second else seed % 4 != 0
+    checks = {c: approve for c in ["requests_answered", "facts_match", "policy_followed", "money_right",
+                                   "person_rule_followed"]}
+    return dict(checks, verdict="approve" if approve else "revise",
+                problems=[] if approve else ["(test) The reply does not answer every request (section 12)."])
 
 
 def _desk_result_json(user_text):
@@ -133,7 +180,7 @@ def _chat(body):
     system = next((m["content"] for m in msgs if m["role"] == "system"), "")
     tools = {t["function"]["name"] for t in body.get("tools", [])}
     message = {"role": "assistant", "content": None}
-    if "submit_reply" in tools:
+    if "submit_reply" in tools or "submit_draft" in tools:
         outputs, pending = [], {}
         for m in msgs:
             for tc in m.get("tool_calls") or []:
@@ -142,7 +189,7 @@ def _chat(body):
                 name, args = pending[m["tool_call_id"]]
                 outputs.append((name, args, json.loads(m["content"])))
         kind, value = _desk_next(user, outputs, tools)
-        if seed % 7 == 0 and kind == "calls" and value[0][0] == "submit_reply":   # sometimes: a tool call as text
+        if seed % 7 == 0 and kind == "calls" and value[0][0] in ("submit_reply", "submit_draft"):   # sometimes: as text
             message["content"] = json.dumps({"name": value[0][0], "parameters": value[0][1]})
         else:
             message["tool_calls"] = [{"id": f"tooluse_{seed:08x}{i}", "type": "function",
@@ -155,10 +202,13 @@ def _chat(body):
             "name": "lookup_order", "arguments": json.dumps({"order_number": num.group(0) if num else "",
                                                              "email": email.group(0) if email else ""})}}]
     elif "response_format" in body:                  # schema accepted by the gateway: plain JSON, with thinking first
-        data = _desk_result_json(user) if "action" in json.dumps(body["response_format"]) else _triage(user)
+        props = body["response_format"]["json_schema"]["schema"].get("properties", {})
+        data = (_review(user, seed) if "verdict" in props else _route(user) if "route" in props
+                else _desk_result_json(user) if "action" in props else _triage(user))
         message["content"] = "<think>Reading the message.</think>" + json.dumps(data)
     elif "JSON schema" in system:                    # the schema asked for in the prompt: answer in a code fence
-        data = _desk_result_json(user) if "action" in system else _triage(user)
+        data = (_review(user, seed) if '"verdict"' in system else _route(user) if '"route"' in system
+                else _desk_result_json(user) if "action" in system else _triage(user))
         message["content"] = "```json\n" + json.dumps(data) + "\n```"
     elif "code word" in user:                        # the long-prompt check: find the word in the first line
         message["content"] = user.split("The code word is ")[1].split(".")[0] if "The code word is " in user else "?"
@@ -232,10 +282,12 @@ def handle(path, body):
         e = _check_strict(fmt["schema"], fmt["name"])
         if e:
             return _err("Invalid schema for response_format: " + e)
-        data = _desk_result_json(text) if "action" in fmt["schema"]["properties"] else _triage(text)
+        props = fmt["schema"]["properties"]
+        data = (_review(text, seed) if "verdict" in props else _route(text) if "route" in props
+                else _desk_result_json(text) if "action" in props else _triage(text))
         out.append({"id": f"msg_{seed:08x}", "type": "message", "status": "completed", "role": "assistant",
                     "content": [{"type": "output_text", "text": json.dumps(data), "annotations": []}]})
-    elif any(t["name"] == "submit_reply" for t in body.get("tools", [])):
+    elif any(t["name"] in ("submit_reply", "submit_draft") for t in body.get("tools", [])):
         calls = {it["call_id"]: it for it in items if it.get("type") == "function_call"}
         outputs = [(calls[it["call_id"]]["name"], json.loads(calls[it["call_id"]]["arguments"]), json.loads(it["output"]))
                    for it in items if it.get("type") == "function_call_output"]
