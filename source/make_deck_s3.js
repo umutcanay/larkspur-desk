@@ -471,13 +471,13 @@ async function build() {
 
   // tokens
   s = slide("CONTENT", "Tokens, measured",
-    "1:50. What each design reads and writes per message, on luna. Read: instructions, tools, and the conversation so far, at every call. Written: the answers, including hidden reasoning. The label says how many times the tokens of one call each design used. Compare with Anthropic's 4 and 15. Right: the largest single prompt, against the context window: the most one call can hold. A team multiplies the tokens per message; each prompt stays small. On the laptop, with a window of 32,768 tokens, the share is much larger.");
+    "1:50. What each design reads and writes per message, on luna. Read: instructions, tools, and the conversation so far, at every call. Written: the answers, including hidden reasoning. The label says how many times the tokens of one call each design used. Compare with Anthropic's 4 and 15. Ours is far smaller: the team used about 1.2 times one call, because one call already reads the whole catalogue and policy, and our team makes only 3 or 4 calls. The multiple grows with the number of calls and the turns inside each loop; on the laptop, Qwen's single agent used 1.9 times one call, because of its retries. Right: the largest single prompt, against the context window: the most one call can hold. Each prompt stays small. On the laptop, with a window of 32,768 tokens, the share is much larger.");
   tag(s, R ? "real" : "wait");
   tokenSlide(s);
 
   // where the team went wrong
   s = slide("CONTENT", "Where the team went wrong",
-    "1:52. Every message the team got wrong, labelled by where the error started. Lost in a handoff: the router chose a wrong route. Missed by the reviewer: the draft was wrong and the reviewer approved it. Stopped by the reviewer: the draft was right, the reviewer sent it back twice, and a person took over. Every design wrong: one call and the single agent also missed it; an unclear instruction, or the key. Pick one row and ask the room which label they would give it.");
+    "1:52. Every message the team got wrong, labelled by where the error started. Lost in a handoff: the router chose a wrong route. Missed by the reviewer: the draft was wrong and the reviewer approved it. Stopped by the reviewer: the draft was right, the reviewer sent it back twice, and a person took over. Every design wrong: one call and the single agent also missed it; an unclear instruction, or the key. Pick one row and ask the room which label they would give it. T17 is a bug in our tools, not a model error: the router chose no reply, which the key allows, but our code wrote the final answer without the order number that the case file found. A fix for later: carry the order number into the router's fixed answers. With it, the team would have 35, not 34.");
   tag(s, R ? "real" : "wait");
   teamErrors(s);
 
@@ -520,7 +520,7 @@ async function build() {
     "1:58. Four things to keep.");
   const tk = [["lock", "Keep actions in one place", "Many agents may read and check. One agent acts, and the rules for money stay in code."],
     ["eye", "A check needs a clean context and a stopping rule", "The checker sees the facts, not the writer's reasoning. One revision, then a person."],
-    ["activity", "Count the tokens", "Each call re-reads the conversation, and each agent adds its instructions. A team multiplies the tokens per message."],
+    ["activity", "Count the tokens", "Each call re-reads the conversation, and each agent adds its instructions. More calls, more tokens: ours 1.2×, Anthropic's research team 15×."],
     ["scale", "Read the range before the average", "On 40 messages, one message is 2.5 points. If the range includes zero, there is no shown difference."]];
   tk.forEach(([ic, t, b], i) => {
     const x = 0.6 + i * 3.07;
@@ -1037,6 +1037,10 @@ function teamErrors(s) {
   s.addTable([[H("id"), H("where it started"), H("team"), H("key")]].concat(rows.slice(0, 10).map((r) => [r.id, shortL[r["where it went wrong"]] || r["where it went wrong"], r.team, r.key])),
     { x: 7.5, y: 1.5, w: 5.2, colW: [0.6, 2.2, 1.3, 1.1], fontSize: 11, rowH: 0.4, color: HEX.dk1, border: { type: "solid", pt: 0.5, color: "D5D8E6" } });
   if (rows.length > 10) text(s, `… and ${rows.length - 10} more in the notebook`, { x: 7.5, y: 6.3, w: 5.2, h: 0.3, fontSize: 11, color: C.accent5 });
+  if (rows.length <= 10 && rows.some((r) => r.id === "T17" && r["where it went wrong"] === "decided by the router"))
+    text(s, [{ text: "T17 is a bug in our tools. ", options: { bold: true } },
+             { text: "The route (no reply) was allowed, but our code dropped the order number that the case file found. To fix later." }],
+      { x: 7.5, y: 1.95 + 0.4 * (Math.min(rows.length, 10) + 1), w: 5.2, h: 0.8, fontSize: 13, color: C.accent4, valign: "top" });
 }
 
 function reviewerGrid(s, x, y, sum, title, compact) {
