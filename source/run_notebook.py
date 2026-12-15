@@ -31,14 +31,14 @@ for i, cell in enumerate(nb["cells"]):
     if cell["cell_type"] != "code":
         continue
     src = "".join(cell["source"])
-    setup = r'api\.setup\(api_key=API_KEY, provider=PROVIDER, replay_file="(replay_s\d\.jsonl)", record=False(, keys=\{"local": LOCAL\})?\)'
+    setup = r'api\.setup\(api_key=API_KEY, provider=PROVIDER, replay_file="(replay_s\d\.jsonl)", record=False(, keys=\{"local": LOCAL\})?(, slim=True)?\)'
     keys = 'keys={"local": "ollama"}'
     if mode == "record":       # the instructor's dry run on Parley, with an Ollama key
-        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="parley", replay_file="\1", record=True, ' + keys + ')', src)
+        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="parley", replay_file="\1", record=True, ' + keys + r'\3)', src)
     if mode == "missing":      # the instructor adds only what the recording lacks
-        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="parley", replay_file="\1", record="missing", ' + keys + ')', src)
+        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="parley", replay_file="\1", record="missing", ' + keys + r'\3)', src)
     if mode == "openai":       # a learner with an OpenAI key and no Ollama key: the second model from the recording
-        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="openai", replay_file="\1", record=False)', src)
+        src = re.sub(setup, r'api.setup(api_key="sk-test", provider="openai", replay_file="\1", record=False\3)', src)
     tree = ast.parse(src)
     last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
     buf = io.StringIO()

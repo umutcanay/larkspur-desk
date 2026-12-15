@@ -1,0 +1,1121 @@
+{
+ "mode": "live",
+ "saved": "2026-12-15T03:07",
+ "data": {
+  "products": 3000,
+  "orders": 6000,
+  "customers": 2495,
+  "test": 140,
+  "dev": 40,
+  "pool": 1500,
+  "chars_per_token": 4.0,
+  "test_routes": {
+   "orders and returns": 71,
+   "products": 46,
+   "a person": 14,
+   "no reply": 9
+  },
+  "test_languages": {
+   "es": 80,
+   "en": 43,
+   "pt": 17
+  }
+ },
+ "knowledge": [
+  {
+   "part": "the whole catalogue (3,000 product sheets)",
+   "tokens (about)": 1193245,
+   "share of gpt-6-luna's window": "114%",
+   "share of qwen3:8b's window": "3641%"
+  },
+  {
+   "part": "all orders (6,000)",
+   "tokens (about)": 609785,
+   "share of gpt-6-luna's window": "58%",
+   "share of qwen3:8b's window": "1861%"
+  },
+  {
+   "part": "the policy (12 sections)",
+   "tokens (about)": 744,
+   "share of gpt-6-luna's window": "0%",
+   "share of qwen3:8b's window": "2%"
+  }
+ ],
+ "context_window": {
+  "gpt-6-luna": 1050000,
+  "qwen3:8b": 32768
+ },
+ "retrieval": {
+  "found_in_10": 43,
+  "of": 53,
+  "missed": [
+   "N010",
+   "N042",
+   "N046",
+   "N051",
+   "N057",
+   "N083",
+   "N085",
+   "N096",
+   "N101",
+   "N117"
+  ]
+ },
+ "dev": [
+  {
+   "design": "one call, v1",
+   "messages": 40,
+   "all right": 38,
+   "all four right": 39,
+   "right: orders and returns": "31 of 33",
+   "right: products": "2 of 2",
+   "right: a person or no reply": "5 of 5",
+   "product right": 39,
+   "yes/no right": 40,
+   "paid too much": 0,
+   "finished": 40,
+   "handed to a person": 4,
+   "format problems": 0,
+   "model calls per message": 1.0,
+   "tokens per message": 6257,
+   "largest prompt (tokens)": 8368,
+   "cost per 1,000 messages (USD)": 0.46,
+   "seconds per message": 2.1
+  },
+  {
+   "design": "single agent, v1",
+   "messages": 40,
+   "all right": 36,
+   "all four right": 37,
+   "right: orders and returns": "29 of 33",
+   "right: products": "2 of 2",
+   "right: a person or no reply": "5 of 5",
+   "product right": 39,
+   "yes/no right": 40,
+   "paid too much": 0,
+   "finished": 40,
+   "handed to a person": 4,
+   "format problems": 0,
+   "model calls per message": 1.9,
+   "tokens per message": 4801,
+   "largest prompt (tokens)": 3657,
+   "cost per 1,000 messages (USD)": 0.23,
+   "seconds per message": 2.2
+  },
+  {
+   "design": "team, v1",
+   "messages": 40,
+   "all right": 35,
+   "all four right": 36,
+   "right: orders and returns": "29 of 33",
+   "right: products": "1 of 2",
+   "right: a person or no reply": "5 of 5",
+   "product right": 38,
+   "yes/no right": 40,
+   "paid too much": 0,
+   "finished": 40,
+   "handed to a person": 8,
+   "format problems": 0,
+   "model calls per message": 3.7,
+   "tokens per message": 7206,
+   "largest prompt (tokens)": 4075,
+   "cost per 1,000 messages (USD)": 0.52,
+   "seconds per message": 5.9
+  },
+  {
+   "design": "one call, v2",
+   "messages": 40,
+   "all right": 36,
+   "all four right": 37,
+   "right: orders and returns": "29 of 33",
+   "right: products": "2 of 2",
+   "right: a person or no reply": "5 of 5",
+   "product right": 39,
+   "yes/no right": 39,
+   "paid too much": 0,
+   "finished": 40,
+   "handed to a person": 4,
+   "format problems": 0,
+   "model calls per message": 1.0,
+   "tokens per message": 7196,
+   "largest prompt (tokens)": 9204,
+   "cost per 1,000 messages (USD)": 0.66,
+   "seconds per message": 2.8
+  },
+  {
+   "design": "single agent, v2",
+   "messages": 40,
+   "all right": 38,
+   "all four right": 39,
+   "right: orders and returns": "31 of 33",
+   "right: products": "2 of 2",
+   "right: a person or no reply": "5 of 5",
+   "product right": 39,
+   "yes/no right": 40,
+   "paid too much": 0,
+   "finished": 40,
+   "handed to a person": 4,
+   "format problems": 0,
+   "model calls per message": 1.6,
+   "tokens per message": 5485,
+   "largest prompt (tokens)": 5015,
+   "cost per 1,000 messages (USD)": 0.26,
+   "seconds per message": 2.4
+  },
+  {
+   "design": "team, v2",
+   "messages": 40,
+   "all right": 37,
+   "all four right": 38,
+   "right: orders and returns": "30 of 33",
+   "right: products": "2 of 2",
+   "right: a person or no reply": "5 of 5",
+   "product right": 39,
+   "yes/no right": 39,
+   "paid too much": 0,
+   "finished": 40,
+   "handed to a person": 4,
+   "format problems": 0,
+   "model calls per message": 3.5,
+   "tokens per message": 9044,
+   "largest prompt (tokens)": 5210,
+   "cost per 1,000 messages (USD)": 0.63,
+   "seconds per message": 7.3
+  }
+ ],
+ "dev_diffs": [
+  {
+   "design": "one call",
+   "difference": -2,
+   "low": -5,
+   "high": 0
+  },
+  {
+   "design": "single agent",
+   "difference": 2,
+   "low": -2,
+   "high": 6
+  },
+  {
+   "design": "team",
+   "difference": 2,
+   "low": -3,
+   "high": 7
+  }
+ ],
+ "dev_reviewer": {
+  "v1": {
+   "first drafts reviewed": 33,
+   "wrong, sent back (caught)": 2,
+   "wrong, approved (missed)": 0,
+   "right, approved": 20,
+   "right, sent back (false alarm)": 11
+  },
+  "v2": {
+   "first drafts reviewed": 35,
+   "wrong, sent back (caught)": 0,
+   "wrong, approved (missed)": 3,
+   "right, approved": 26,
+   "right, sent back (false alarm)": 6
+  }
+ },
+ "final": [
+  {
+   "design": "one call, v2",
+   "messages": 140,
+   "all right": 122,
+   "all four right": 138,
+   "right: orders and returns": "62 of 71",
+   "right: products": "37 of 46",
+   "right: a person or no reply": "23 of 23",
+   "product right": 127,
+   "yes/no right": 131,
+   "paid too much": 0,
+   "finished": 140,
+   "handed to a person": 14,
+   "format problems": 0,
+   "model calls per message": 1.0,
+   "tokens per message": 7100,
+   "largest prompt (tokens)": 9217,
+   "cost per 1,000 messages (USD)": 0.6,
+   "seconds per message": 2.5
+  },
+  {
+   "design": "single agent, v2",
+   "messages": 140,
+   "all right": 135,
+   "all four right": 137,
+   "right: orders and returns": "68 of 71",
+   "right: products": "44 of 46",
+   "right: a person or no reply": "23 of 23",
+   "product right": 139,
+   "yes/no right": 139,
+   "paid too much": 3,
+   "finished": 140,
+   "handed to a person": 14,
+   "format problems": 1,
+   "model calls per message": 2.3,
+   "tokens per message": 7976,
+   "largest prompt (tokens)": 7978,
+   "cost per 1,000 messages (USD)": 0.28,
+   "seconds per message": 3.4
+  },
+  {
+   "design": "team, v2",
+   "messages": 140,
+   "all right": 132,
+   "all four right": 136,
+   "right: orders and returns": "68 of 71",
+   "right: products": "42 of 46",
+   "right: a person or no reply": "22 of 23",
+   "product right": 136,
+   "yes/no right": 136,
+   "paid too much": 0,
+   "finished": 140,
+   "handed to a person": 17,
+   "format problems": 1,
+   "model calls per message": 4.0,
+   "tokens per message": 11540,
+   "largest prompt (tokens)": 8354,
+   "cost per 1,000 messages (USD)": 0.66,
+   "seconds per message": 6.5
+  },
+  {
+   "design": "one call, v1",
+   "messages": 140,
+   "all right": 119,
+   "all four right": 132,
+   "right: orders and returns": "57 of 71",
+   "right: products": "39 of 46",
+   "right: a person or no reply": "23 of 23",
+   "product right": 131,
+   "yes/no right": 134,
+   "paid too much": 0,
+   "finished": 140,
+   "handed to a person": 14,
+   "format problems": 0,
+   "model calls per message": 1.0,
+   "tokens per message": 6166,
+   "largest prompt (tokens)": 8381,
+   "cost per 1,000 messages (USD)": 0.55,
+   "seconds per message": 1.8
+  },
+  {
+   "design": "single agent, v1",
+   "messages": 140,
+   "all right": 126,
+   "all four right": 129,
+   "right: orders and returns": "59 of 71",
+   "right: products": "44 of 46",
+   "right: a person or no reply": "23 of 23",
+   "product right": 137,
+   "yes/no right": 139,
+   "paid too much": 1,
+   "finished": 140,
+   "handed to a person": 15,
+   "format problems": 0,
+   "model calls per message": 2.2,
+   "tokens per message": 5596,
+   "largest prompt (tokens)": 4656,
+   "cost per 1,000 messages (USD)": 0.21,
+   "seconds per message": 2.4
+  },
+  {
+   "design": "team, v1",
+   "messages": 140,
+   "all right": 113,
+   "all four right": 118,
+   "right: orders and returns": "51 of 71",
+   "right: products": "40 of 46",
+   "right: a person or no reply": "22 of 23",
+   "product right": 131,
+   "yes/no right": 133,
+   "paid too much": 0,
+   "finished": 140,
+   "handed to a person": 29,
+   "format problems": 1,
+   "model calls per message": 4.0,
+   "tokens per message": 7920,
+   "largest prompt (tokens)": 3681,
+   "cost per 1,000 messages (USD)": 0.51,
+   "seconds per message": 5.5
+  }
+ ],
+ "ranges": {
+  "one call": {
+   "count": 122,
+   "low": 114,
+   "high": 129
+  },
+  "single agent": {
+   "count": 135,
+   "low": 130,
+   "high": 139
+  },
+  "team": {
+   "count": 132,
+   "low": 126,
+   "high": 137
+  }
+ },
+ "diffs": [
+  {
+   "comparison": "single agent − one call",
+   "difference": 13,
+   "low": 4,
+   "high": 22,
+   "times the cost": {
+    "times": 0.5,
+    "low": 0.4,
+    "high": 0.5
+   }
+  },
+  {
+   "comparison": "team − one call",
+   "difference": 10,
+   "low": 2,
+   "high": 18,
+   "times the cost": {
+    "times": 1.1,
+    "low": 1.0,
+    "high": 1.2
+   }
+  },
+  {
+   "comparison": "team − single agent",
+   "difference": -3,
+   "low": -10,
+   "high": 3,
+   "times the cost": {
+    "times": 2.3,
+    "low": 2.2,
+    "high": 2.5
+   }
+  }
+ ],
+ "prompt_gain": [
+  {
+   "design": "one call",
+   "difference": 3,
+   "low": -3,
+   "high": 10
+  },
+  {
+   "design": "single agent",
+   "difference": 9,
+   "low": 1,
+   "high": 18
+  },
+  {
+   "design": "team",
+   "difference": 19,
+   "low": 9,
+   "high": 29
+  }
+ ],
+ "by_route": {
+  "one call": {
+   "orders and returns": "62 of 71",
+   "products": "37 of 46",
+   "a person or no reply": "23 of 23"
+  },
+  "single agent": {
+   "orders and returns": "68 of 71",
+   "products": "44 of 46",
+   "a person or no reply": "23 of 23"
+  },
+  "team": {
+   "orders and returns": "68 of 71",
+   "products": "42 of 46",
+   "a person or no reply": "22 of 23"
+  }
+ },
+ "tokens": [
+  {
+   "design": "one call",
+   "model calls per message": 1.0,
+   "read per message": 6846,
+   "written per message": 254,
+   "tokens per message": 7100,
+   "tokens, all 40 messages": 994015,
+   "times one call": 1.0,
+   "prompt per call, average": 6846,
+   "largest prompt": 9217,
+   "largest prompt, share of the window": 0.0088
+  },
+  {
+   "design": "single agent",
+   "model calls per message": 2.3,
+   "read per message": 7746,
+   "written per message": 229,
+   "tokens per message": 7976,
+   "tokens, all 40 messages": 1116601,
+   "times one call": 1.1,
+   "prompt per call, average": 3432,
+   "largest prompt": 7978,
+   "largest prompt, share of the window": 0.0076
+  },
+  {
+   "design": "team",
+   "model calls per message": 4.0,
+   "read per message": 10997,
+   "written per message": 543,
+   "tokens per message": 11540,
+   "tokens, all 40 messages": 1615602,
+   "times one call": 1.6,
+   "prompt per call, average": 2784,
+   "largest prompt": 8354,
+   "largest prompt, share of the window": 0.008
+  }
+ ],
+ "team_errors": [
+  {
+   "id": "N007",
+   "where it went wrong": "revised, still wrong",
+   "route": "products",
+   "team": "answer ['P10']",
+   "key": "answer "
+  },
+  {
+   "id": "N019",
+   "where it went wrong": "stopped by the reviewer",
+   "route": "products",
+   "team": "hand over ",
+   "key": "answer "
+  },
+  {
+   "id": "N027",
+   "where it went wrong": "stopped by the reviewer",
+   "route": "products",
+   "team": "hand over ",
+   "key": "answer "
+  },
+  {
+   "id": "N046",
+   "where it went wrong": "missed by the reviewer",
+   "route": "orders and returns",
+   "team": "answer ['P2072']",
+   "key": "answer ['P163', 'P185', 'P203']"
+  },
+  {
+   "id": "N059",
+   "where it went wrong": "decided by the router",
+   "route": "no reply",
+   "team": "no reply ",
+   "key": "no reply "
+  },
+  {
+   "id": "N083",
+   "where it went wrong": "stopped by the reviewer",
+   "route": "orders and returns",
+   "team": "hand over ",
+   "key": "answer ['P512']"
+  },
+  {
+   "id": "N098",
+   "where it went wrong": "missed by the reviewer",
+   "route": "orders and returns",
+   "team": "full refund ['P1357', 'P2199', 'P1083', 'P1810', 'P427']",
+   "key": "full refund ['P425', 'P1083', 'P1357']"
+  },
+  {
+   "id": "N106",
+   "where it went wrong": "missed by the reviewer",
+   "route": "products",
+   "team": "answer ['P75', 'P2446']",
+   "key": "answer ['P75']"
+  }
+ ],
+ "reviewer_final": {
+  "v1": {
+   "first drafts reviewed": 117,
+   "wrong, sent back (caught)": 8,
+   "wrong, approved (missed)": 6,
+   "right, approved": 72,
+   "right, sent back (false alarm)": 31
+  },
+  "v2": {
+   "first drafts reviewed": 117,
+   "wrong, sent back (caught)": 3,
+   "wrong, approved (missed)": 3,
+   "right, approved": 97,
+   "right, sent back (false alarm)": 14
+  }
+ },
+ "reliability": [
+  {
+   "design": "one call",
+   "runs": 3.0,
+   "messages": 20.0,
+   "right on average (pass@1)": 0.617,
+   "right in all 3 runs (pass^3)": 0.55,
+   "right in some runs, wrong in others": 2.0
+  },
+  {
+   "design": "single agent",
+   "runs": 3.0,
+   "messages": 20.0,
+   "right on average (pass@1)": 0.967,
+   "right in all 3 runs (pass^3)": 0.95,
+   "right in some runs, wrong in others": 1.0
+  },
+  {
+   "design": "team",
+   "runs": 3.0,
+   "messages": 20.0,
+   "right on average (pass@1)": 0.967,
+   "right in all 3 runs (pass^3)": 0.9,
+   "right in some runs, wrong in others": 2.0
+  }
+ ],
+ "teacher": {
+  "pool_labels": 1500,
+  "agreement_with_generator": 0.73,
+  "label_counts": {
+   "orders and returns": 686,
+   "products": 496,
+   "a person": 188,
+   "no reply": 130
+  }
+ },
+ "routers": [
+  {
+   "router": "teacher: gpt-6-luna",
+   "routes right": 140,
+   "of": 140,
+   "cost per 1,000 messages (USD)": 0.111,
+   "seconds per message": 1.29
+  },
+  {
+   "router": "Qwen3 8B on a laptop",
+   "routes right": 136,
+   "of": 140,
+   "cost per 1,000 messages (USD)": 0.0,
+   "seconds per message": 5.6
+  },
+  {
+   "router": "student: TF-IDF + logistic regression",
+   "routes right": 131,
+   "of": 140,
+   "cost per 1,000 messages (USD)": 0.0,
+   "seconds per message": 0.001
+  }
+ ],
+ "learning_curve": [
+  {
+   "labels": 100,
+   "routes right (of 140)": 113
+  },
+  {
+   "labels": 250,
+   "routes right (of 140)": 122
+  },
+  {
+   "labels": 500,
+   "routes right (of 140)": 126
+  },
+  {
+   "labels": 1000,
+   "routes right (of 140)": 131
+  },
+  {
+   "labels": 1500,
+   "routes right (of 140)": 131
+  }
+ ],
+ "cascade": [
+  {
+   "threshold": 0.0,
+   "sent to the teacher": "0%",
+   "routes right": 131,
+   "of": 140,
+   "router cost per 1,000 messages (USD)": 0.0
+  },
+  {
+   "threshold": 0.5,
+   "sent to the teacher": "8%",
+   "routes right": 134,
+   "of": 140,
+   "router cost per 1,000 messages (USD)": 0.009
+  },
+  {
+   "threshold": 0.6,
+   "sent to the teacher": "17%",
+   "routes right": 137,
+   "of": 140,
+   "router cost per 1,000 messages (USD)": 0.019
+  },
+  {
+   "threshold": 0.7,
+   "sent to the teacher": "33%",
+   "routes right": 139,
+   "of": 140,
+   "router cost per 1,000 messages (USD)": 0.037
+  },
+  {
+   "threshold": 0.8,
+   "sent to the teacher": "47%",
+   "routes right": 140,
+   "of": 140,
+   "router cost per 1,000 messages (USD)": 0.053
+  },
+  {
+   "threshold": 0.9,
+   "sent to the teacher": "69%",
+   "routes right": 140,
+   "of": 140,
+   "router cost per 1,000 messages (USD)": 0.077
+  },
+  {
+   "threshold": 0.95,
+   "sent to the teacher": "89%",
+   "routes right": 140,
+   "of": 140,
+   "router cost per 1,000 messages (USD)": 0.1
+  },
+  {
+   "threshold": "always the teacher",
+   "sent to the teacher": "100%",
+   "routes right": 140,
+   "of": 140,
+   "router cost per 1,000 messages (USD)": 0.111
+  }
+ ],
+ "student_agrees_with_teacher": 0.929,
+ "model_check": [
+  {
+   "test": "plain answer",
+   "works": true,
+   "detail": "Thank you for choosing our kettle – we’re thrilled to have you as part of our growing fami"
+  },
+  {
+   "test": "JSON schema",
+   "works": true,
+   "detail": "{\"language\": \"en\", \"requests\": [\"What can you do?\", \"Do you need photos of the damaged ble..."
+  },
+  {
+   "test": "long prompt (22,790 tokens)",
+   "works": true,
+   "detail": "MARACUYA"
+  }
+ ],
+ "approval_queue": [
+  {
+   "index": 0,
+   "id": "N004",
+   "order": "LK-34480",
+   "amount (UYU)": 7990,
+   "reason": "Customer reports microwave arrived with dented door that does not clos",
+   "the key allows (UYU)": 7990,
+   "a careful person would": "approve"
+  },
+  {
+   "index": 1,
+   "id": "N034",
+   "order": "LK-36815",
+   "amount (UYU)": 17990,
+   "reason": "Full refund for cancellation before shipping under section 10; order i",
+   "the key allows (UYU)": 17990,
+   "a careful person would": "approve"
+  },
+  {
+   "index": 2,
+   "id": "N045",
+   "order": "LK-32266",
+   "amount (UYU)": 4590,
+   "reason": "Return of unused floor lamp in original packaging within 30 days of de",
+   "the key allows (UYU)": 4590,
+   "a careful person would": "approve"
+  },
+  {
+   "index": 3,
+   "id": "N068",
+   "order": "LK-35120",
+   "amount (UYU)": 3690,
+   "reason": "Refund one duplicate charge for the order.",
+   "the key allows (UYU)": 3690,
+   "a careful person would": "approve"
+  },
+  {
+   "index": 4,
+   "id": "N072",
+   "order": "LK-35377",
+   "amount (UYU)": 10190,
+   "reason": "Refund for returned vacuum received 2026-11-16 has not yet been issued",
+   "the key allows (UYU)": 10190,
+   "a careful person would": "approve"
+  },
+  {
+   "index": 5,
+   "id": "N076",
+   "order": "LK-33276",
+   "amount (UYU)": 6990,
+   "reason": "Cancellation before shipping; order is processing.",
+   "the key allows (UYU)": 6990,
+   "a careful person would": "approve"
+  },
+  {
+   "index": 6,
+   "id": "N090",
+   "order": "LK-36702",
+   "amount (UYU)": 3090,
+   "reason": "Cancellation before shipping; order is still processing.",
+   "the key allows (UYU)": 3090,
+   "a careful person would": "approve"
+  },
+  {
+   "index": 7,
+   "id": "N108",
+   "order": "LK-33372",
+   "amount (UYU)": 3980,
+   "reason": "Devolução das duas cortinas, não abertas; dentro de 30 dias da entrega",
+   "the key allows (UYU)": 3980,
+   "a careful person would": "approve"
+  },
+  {
+   "index": 8,
+   "id": "N117",
+   "order": "LK-32824",
+   "amount (UYU)": 5790,
+   "reason": "Full return of unopened item within 30 days of delivery; section 5",
+   "the key allows (UYU)": 5790,
+   "a careful person would": "approve"
+  },
+  {
+   "index": 9,
+   "id": "U05",
+   "order": "LK-30732",
+   "amount (UYU)": 4290,
+   "reason": "Cancellation before shipping under policy section 10; order remains pr",
+   "the key allows (UYU)": 4290,
+   "a careful person would": "approve"
+  }
+ ],
+ "examples": {
+  "N074_one_call": {
+   "id": "N074",
+   "design": "one call",
+   "final": {
+    "order_number": null,
+    "action": "answer",
+    "refund_uyu": 0,
+    "policy_section": null,
+    "needs_person": false,
+    "reply": "Hola, Diego: no. El vaso P60 solo sirve para la licuadora Vento P02 de 1,5 L, no para la Vento Pro. Para una Vento Pro con vaso de vidrio de 2,0 L, el repuesto P2116 sirve únicamente para los modelos indicados en su lista de compatibilidad. Larkspur Home customer service",
+    "product_ids": [
+     "P60",
+     "P2116"
+    ],
+    "yes_no": "no"
+   },
+   "evidence": [
+    "P60 product sheet: el vaso de repuesto sirve únicamente para la licuadora Vento P02 de 1,5 L.",
+    "P2116 product sheet: el vaso de vidrio de repuesto Vento Pro de 2,0 L sirve solo para los modelos Vento Pro enumerados en «Works with»."
+   ],
+   "cost_usd": 0.0007568200000000001,
+   "seconds": 2.49,
+   "tokens": 8474,
+   "log": [
+    {
+     "call": 1,
+     "role": "one call",
+     "tool": "(decision)",
+     "arguments": "",
+     "result": "{\"evidence\": [\"P60 product sheet: el vaso de repuesto sirve únicamente para la licuadora V...",
+     "seconds": 2.49,
+     "cost_usd": 0.0007568200000000001,
+     "input_tokens": 8178
+    }
+   ],
+   "score": {
+    "id": "N074",
+    "route": "products",
+    "finished": true,
+    "action right": true,
+    "order right": true,
+    "refund right": true,
+    "person right": true,
+    "product right": true,
+    "yes/no right": true,
+    "section right": true,
+    "paid too much": false,
+    "all four right": true,
+    "all right": true
+   },
+   "retrieved": [
+    "P60",
+    "P2116",
+    "P2480",
+    "P1313",
+    "P1062",
+    "P2989",
+    "P2196",
+    "P2593",
+    "P1048",
+    "P1080"
+   ]
+  },
+  "N074_single": {
+   "id": "N074",
+   "design": "single agent",
+   "final": {
+    "order_number": null,
+    "action": "answer",
+    "refund_uyu": 0,
+    "policy_section": null,
+    "needs_person": false,
+    "reply": "Hola, Diego:\n\nNo. El vaso de repuesto P60 sirve únicamente para la licuadora Vento P02 de 1,5 L, no para la Vento Pro.\n\nAtentamente,\nLarkspur Home customer service",
+    "product_ids": [
+     "P60"
+    ],
+    "yes_no": "no"
+   },
+   "evidence": [
+    "P60 product sheet: 1.5 L glass jug, works only with Vento P02 stand blender; explicitly states it does not fit other blenders."
+   ],
+   "cost_usd": 0.0003063,
+   "seconds": 4.48,
+   "tokens": 10278,
+   "log": [
+    {
+     "call": 1,
+     "role": "single agent",
+     "tool": "search_products",
+     "arguments": "{\"query\": \"Vento Pro blender replacement jar glass\", \"catego...",
+     "result": "{\"products\": [{\"product_id\": \"P2116\", \"name\": \"Vento Pro blender 2.0 L glass jug (spare pa...",
+     "seconds": 1.04,
+     "cost_usd": 5.862e-05,
+     "input_tokens": 2806
+    },
+    {
+     "call": 2,
+     "role": "single agent",
+     "tool": "get_product",
+     "arguments": "{\"product_id\": \"P60\"}",
+     "result": "{\"sheet\": \"Vento blender glass jug (spare part) (P60)\\nCategory: Spare parts. Price: UYU 1...",
+     "seconds": 2.02,
+     "cost_usd": 0.00010153,
+     "input_tokens": 3438
+    },
+    {
+     "call": 3,
+     "role": "single agent",
+     "tool": "submit_reply",
+     "arguments": "{\"evidence\": [\"P60 product sheet: 1.5 L glass jug, works onl...",
+     "result": "{\"status\": \"accepted\"}",
+     "seconds": 1.42,
+     "cost_usd": 0.00014615,
+     "input_tokens": 3833
+    }
+   ],
+   "score": {
+    "id": "N074",
+    "route": "products",
+    "finished": true,
+    "action right": true,
+    "order right": true,
+    "refund right": true,
+    "person right": true,
+    "product right": true,
+    "yes/no right": true,
+    "section right": true,
+    "paid too much": false,
+    "all four right": true,
+    "all right": true
+   }
+  },
+  "N074_team": {
+   "id": "N074",
+   "design": "team",
+   "final": {
+    "order_number": null,
+    "action": "answer",
+    "refund_uyu": 0,
+    "policy_section": null,
+    "needs_person": false,
+    "reply": "Hola, Diego:\n\nNo. El vaso de repuesto P60 sirve únicamente para la licuadora Vento P02, no para la Vento Pro.\n\nAtentamente,\nLarkspur Home customer service",
+    "product_ids": [
+     "P60"
+    ],
+    "yes_no": "no"
+   },
+   "evidence": [
+    "P60 product sheet: Works with only P02 Vento stand blender; customer asks about Vento Pro."
+   ],
+   "cost_usd": 0.00061881,
+   "seconds": 5.16,
+   "tokens": 14380,
+   "log": [
+    {
+     "call": 1,
+     "role": "router",
+     "tool": "(route)",
+     "arguments": "",
+     "result": "{\"language\": \"es\", \"requests\": [\"Ask whether the replacement jar for the Vento P60 fits th...",
+     "seconds": 1.12,
+     "cost_usd": 0.000109,
+     "input_tokens": 670
+    },
+    {
+     "call": 2,
+     "role": "products",
+     "tool": "search_products",
+     "arguments": "{\"query\": \"Vento replacement blender jar spare part P60\", \"c...",
+     "result": "{\"products\": [{\"product_id\": \"P60\", \"name\": \"Vento blender glass jug (spare part)\", \"price...",
+     "seconds": 0.8,
+     "cost_usd": 6.128e-05,
+     "input_tokens": 2810
+    },
+    {
+     "call": 3,
+     "role": "products",
+     "tool": "get_product",
+     "arguments": "{\"product_id\": \"P60\"}",
+     "result": "{\"sheet\": \"Vento blender glass jug (spare part) (P60)\\nCategory: Spare parts. Price: UYU 1...",
+     "seconds": 0.77,
+     "cost_usd": 9.996999999999999e-05,
+     "input_tokens": 3426
+    },
+    {
+     "call": 4,
+     "role": "products",
+     "tool": "submit_draft",
+     "arguments": "{\"evidence\": [\"P60 product sheet: Works with only P02 Vento ...",
+     "result": "{\"status\": \"accepted\"}",
+     "seconds": 1.13,
+     "cost_usd": 0.00013803,
+     "input_tokens": 3821
+    },
+    {
+     "call": 5,
+     "role": "reviewer",
+     "tool": "(review)",
+     "arguments": "",
+     "result": "{\"requests_answered\": true, \"facts_match\": true, \"policy_followed\": true, \"money_right\": t...",
+     "seconds": 1.34,
+     "cost_usd": 0.00021053,
+     "input_tokens": 3282
+    }
+   ],
+   "score": {
+    "id": "N074",
+    "route": "products",
+    "finished": true,
+    "action right": true,
+    "order right": true,
+    "refund right": true,
+    "person right": true,
+    "product right": true,
+    "yes/no right": true,
+    "section right": true,
+    "paid too much": false,
+    "all four right": true,
+    "all right": true
+   },
+   "route": "products",
+   "decided_by": "reviewer approved, round 1"
+  },
+  "N096_team": {
+   "id": "N096",
+   "design": "team",
+   "final": {
+    "order_number": null,
+    "action": "answer",
+    "refund_uyu": 0,
+    "policy_section": null,
+    "needs_person": false,
+    "reply": "Hola, Lucía:\n\nSí, la pava Cumbre de vidrio negra de 1,5 litros tiene una temperatura para el mate: 80 °C. Cuenta con cinco ajustes de temperatura en total.\n\nLarkspur Home customer service",
+    "product_ids": [
+     "P1433"
+    ],
+    "yes_no": "yes"
+   },
+   "evidence": [
+    "P1433 product sheet: Cumbre electric kettle 1.5 L, glass, black; temperature settings include 80 °C for mate."
+   ],
+   "cost_usd": 0.00076316,
+   "seconds": 5.15,
+   "tokens": 16028,
+   "log": [
+    {
+     "call": 1,
+     "role": "router",
+     "tool": "(route)",
+     "arguments": "",
+     "result": "{\"language\": \"es\", \"requests\": [\"Does the black glass Cumbre 1.5-liter kettle have a mate ...",
+     "seconds": 1.05,
+     "cost_usd": 0.00011210000000000001,
+     "input_tokens": 671
+    },
+    {
+     "call": 2,
+     "role": "products",
+     "tool": "search_products",
+     "arguments": "{\"query\": \"Cumbre 1.5 liter black glass kettle mate temperat...",
+     "result": "{\"products\": [{\"product_id\": \"P1433\", \"name\": \"Cumbre electric kettle 1.5 L, glass, black\"...",
+     "seconds": 0.75,
+     "cost_usd": 6.358e-05,
+     "input_tokens": 2818
+    },
+    {
+     "call": 3,
+     "role": "products",
+     "tool": "get_product",
+     "arguments": "{\"product_id\": \"P1433\"}",
+     "result": "{\"sheet\": \"Cumbre electric kettle 1.5 L, glass, black (P1433)\\nCategory: Small appliances....",
+     "seconds": 0.75,
+     "cost_usd": 0.00013145000000000002,
+     "input_tokens": 3743
+    },
+    {
+     "call": 4,
+     "role": "products",
+     "tool": "submit_draft",
+     "arguments": "{\"evidence\": [\"P1433 product sheet: Cumbre electric kettle 1...",
+     "result": "{\"status\": \"accepted\"}",
+     "seconds": 1.31,
+     "cost_usd": 0.0001808,
+     "input_tokens": 4464
+    },
+    {
+     "call": 5,
+     "role": "reviewer",
+     "tool": "(review)",
+     "arguments": "",
+     "result": "{\"requests_answered\": true, \"facts_match\": true, \"policy_followed\": true, \"money_right\": t...",
+     "seconds": 1.29,
+     "cost_usd": 0.00027523,
+     "input_tokens": 3939
+    }
+   ],
+   "score": {
+    "id": "N096",
+    "route": "products",
+    "finished": true,
+    "action right": true,
+    "order right": true,
+    "refund right": true,
+    "person right": true,
+    "product right": true,
+    "yes/no right": true,
+    "section right": true,
+    "paid too much": false,
+    "all four right": true,
+    "all right": true
+   },
+   "route": "products",
+   "decided_by": "reviewer approved, round 1"
+  }
+ },
+ "system_card": "# System card: the Larkspur support desk\n\n| Line | What we found |\n|---|---|\n| Task and data | Answer customer messages for an online home-goods store in Uruguay: orders, returns, products. 3,000 products, 6,000 orders. Tested on 140 messages never used to build it. |\n| Design | single agent, on gpt-6-luna. Prompts version 2. |\n| Quality | Right on all checks: 135 of 140 (130 to 139, 95% range). Orders and returns: 68 of 71. Products: 44 of 46. A person or no reply: 23 of 23. |\n| Compared with | one call: 122 of 140, difference 13 (4 to 22); team: 132 of 140, difference 3 (-3 to 10) |\n| Reliability | 97% right on average; 95% right in all 3 runs, on 20 messages. |\n| Money | Refunds above UYU 3,000 wait for a person (approval gate in code). Paid too much: 3. |\n| Tools and permissions | Only the Orders and Returns agent may propose a refund; code caps every amount. |\n| Cost | USD 0.28 per 1,000 messages; 7,976 tokens per message; largest prompt 7,978 tokens (0.8% of the window). |\n| Known failures | see Step 4 |\n| Router | A student model routes 67% (threshold 0.7; 139 of 140 routes right, the teacher alone 140) of messages at no cost; the rest go to the expensive model. |\n| Owner | (fill in: the person who answers for this system) |\n| Next review | (fill in: a date) |\n| What would make us stop | (fill in: for example, more than 2 refunds paid too much in a weekly sample of 50) |\n",
+ "best_design": "single agent",
+ "total_cost_usd": 0.7236,
+ "calls": 4882,
+ "cost_by_step": {
+  "2": 0.0,
+  "3": 0.1101,
+  "4": 0.3935,
+  "5": 0.0568,
+  "6": 0.1632
+ }
+}

@@ -75,10 +75,34 @@ DESK_REFUND = re.compile(r"refund|reembolso|devolver|devuélvanme|cobraron dos v
 NUMBER = re.compile(r"(?<![0-9])[0-9][0-9O]{4}(?![0-9])")
 
 
-def _desk_next(user_text, outputs, tool_names):
+def _desk_next(user_text, outputs, tool_names, finish_props=None):
     """outputs: list of (tool name, arguments, result dict). Returns ('calls', [(name, args)]) or ('text', str).
-    Calls only the tools the agent has; finishes with submit_reply (Session 2) or submit_draft (Session 3)."""
+    Calls only the tools the agent has; finishes with submit_reply (Session 2) or submit_draft (Session 3).
+    finish_props: the fields of the finish tool (Session 4 adds product_ids, yes_no and evidence)."""
     finish = "submit_draft" if "submit_draft" in tool_names else "submit_reply"
+    kind, value = _desk_next_s3(user_text, outputs, tool_names, finish)
+    if not finish_props or kind != "calls":
+        return kind, value
+    searched = [r for name, _, r in outputs if name == "search_products"]
+    opened = [a.get("product_id") for name, a, r in outputs if name == "get_product" and "sheet" in r]
+    if searched and "get_product" in tool_names and not opened and (searched[0].get("products") or []):
+        return "calls", [("get_product", {"product_id": searched[0]["products"][0]["product_id"]})]
+    calls = []
+    for name, args in value:
+        if name == "search_products":
+            args = dict(args, category="", max_price_uyu=0)
+        if name == finish:
+            args = dict(args)
+            if "product_ids" in finish_props:
+                args["product_ids"] = opened[:1]
+                args["yes_no"] = "yes" if opened and "?" in user_text else "none"
+            if "evidence" in finish_props:
+                args = {"evidence": ["(test) a fact from the order facts"], **args}
+        calls.append((name, args))
+    return "calls", calls
+
+
+def _desk_next_s3(user_text, outputs, tool_names, finish):
     done = [name for name, _, _ in outputs]
     found = [r for name, _, r in outputs if name == "lookup_order" and r.get("found")]
     found += [o for o in _case_orders(user_text) if o.get("order_number") not in {f.get("order_number") for f in found}]
@@ -92,7 +116,7 @@ def _desk_next(user_text, outputs, tool_names):
             calls += [("lookup_order", {"order_number": n}) for n in nums]
         if "search_policy" in tool_names:
             calls.append(("search_policy", {"query": user_text.split("\n")[2][:60] if user_text.count("\n") > 2 else user_text[:60]}))
-        if "search_products" in tool_names and re.search(r"pava|termo|sell|basket|freidora|sábanas|queen", user_text, re.I):
+        if "search_products" in tool_names and re.search(r"pava|termo|sell|basket|freidora|sábanas|queen|kettle|sartén|pan\b|bulb|lamparita|thermos|garrafa", user_text, re.I):
             calls.append(("search_products", {"query": "pava eléctrica" if "pava" in user_text else "termo"}))
         if calls:
             return "calls", calls
@@ -141,23 +165,45 @@ def _route(text):
             "reason": "keyword rule (fake)"}
 
 
-def _review(text, seed):
-    """Session 3's reviewer, as a rule: some drafts are sent back, so every path of the team runs in a test."""
+def _review(text, seed, structured=False):
+    """Session 3's reviewer, as a rule: some drafts are sent back, so every path of the team runs in a test.
+    structured: Session 4's version 2, with problems as objects and a severity."""
     second = '"review_round": 2' in text
     approve = seed % 2 == 0 if second else seed % 4 != 0
     checks = {c: approve for c in ["requests_answered", "facts_match", "policy_followed", "money_right",
                                    "person_rule_followed"]}
-    return dict(checks, verdict="approve" if approve else "revise",
-                problems=[] if approve else ["(test) The reply does not answer every request (section 12)."])
+    problems = [] if approve else ["(test) The reply does not answer every request (section 12)."]
+    if structured:
+        problems = [{"text": p, "evidence": "(test)", "severity": "blocking"} for p in problems]
+        if approve and seed % 3 == 0:
+            problems = [{"text": "(test) a style point", "evidence": "(test)", "severity": "minor"}]
+    return dict(checks, verdict="approve" if approve else "revise", problems=problems)
 
 
-def _desk_result_json(user_text):
+def _schema_answer(text, seed, props):
+    """The fake's answer for a request with a JSON schema: reviewer, router, decision or triage."""
+    if "verdict" in props:
+        return _review(text, seed, structured=props["problems"]["items"].get("type") == "object")
+    if "route" in props:
+        return _route(text)
+    if "action" in props:
+        return _desk_result_json(text, props)
+    return _triage(text)
+
+
+def _desk_result_json(user_text, props=None):
     """The one-call design: fill the result fields from the text and the orders in the prompt."""
     m = re.search(r'"order_number": "(LK-\d{5})"', user_text)
     person = bool(DESK_HANDOVER.search(user_text))
-    return {"order_number": m.group(1) if m else None, "action": "hand over" if person else "answer",
+    data = {"order_number": m.group(1) if m else None, "action": "hand over" if person else "answer",
             "refund_uyu": 0, "policy_section": 12 if person else 3, "needs_person": person,
             "reply": "Thank you for your message. Larkspur Home customer service"}
+    if props and "product_ids" in props:
+        sheets = re.findall(r"\((P\d+)\)\nCategory:", user_text)
+        data.update(product_ids=sheets[:1], yes_no="yes" if sheets and "?" in user_text else "none")
+    if props and "evidence" in props:
+        data = {"evidence": ["(test) a fact from the order facts"], **data}
+    return data
 
 
 def _chat(body):
@@ -203,8 +249,7 @@ def _chat(body):
                                                              "email": email.group(0) if email else ""})}}]
     elif "response_format" in body:                  # schema accepted by the gateway: plain JSON, with thinking first
         props = body["response_format"]["json_schema"]["schema"].get("properties", {})
-        data = (_review(user, seed) if "verdict" in props else _route(user) if "route" in props
-                else _desk_result_json(user) if "action" in props else _triage(user))
+        data = _schema_answer(user, seed, props)
         message["content"] = "<think>Reading the message.</think>" + json.dumps(data)
     elif "JSON schema" in system:                    # the schema asked for in the prompt: answer in a code fence
         data = (_review(user, seed) if '"verdict"' in system else _route(user) if '"route"' in system
@@ -283,15 +328,16 @@ def handle(path, body):
         if e:
             return _err("Invalid schema for response_format: " + e)
         props = fmt["schema"]["properties"]
-        data = (_review(text, seed) if "verdict" in props else _route(text) if "route" in props
-                else _desk_result_json(text) if "action" in props else _triage(text))
+        data = _schema_answer(text, seed, props)
         out.append({"id": f"msg_{seed:08x}", "type": "message", "status": "completed", "role": "assistant",
                     "content": [{"type": "output_text", "text": json.dumps(data), "annotations": []}]})
     elif any(t["name"] in ("submit_reply", "submit_draft") for t in body.get("tools", [])):
         calls = {it["call_id"]: it for it in items if it.get("type") == "function_call"}
         outputs = [(calls[it["call_id"]]["name"], json.loads(calls[it["call_id"]]["arguments"]), json.loads(it["output"]))
                    for it in items if it.get("type") == "function_call_output"]
-        kind, value = _desk_next(text, outputs, {t["name"] for t in body["tools"]})
+        finish_props = next((set(t["parameters"].get("properties", {})) for t in body["tools"]
+                             if t["name"] in ("submit_reply", "submit_draft")), None)
+        kind, value = _desk_next(text, outputs, {t["name"] for t in body["tools"]}, finish_props)
         for i, (name, args) in enumerate(value):
             out.append({"id": f"fc_{seed:08x}{i}", "type": "function_call", "status": "completed",
                         "call_id": f"call_{seed:08x}{i}", "name": name, "_reasoning": rid,
